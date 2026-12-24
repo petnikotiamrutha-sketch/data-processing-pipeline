@@ -1,0 +1,89 @@
+import pandas as pd
+import json
+import requests
+import logging
+from .config import Config
+
+logger = logging.getLogger(__name__)
+
+class DataPipeline:
+    def __init__(self):
+        self.config = Config()
+        
+    def read_data(self, source_type='csv'):
+        """Read raw data from CSV, JSON, or API"""
+        try:
+            if source_type == 'csv':
+                logger.info(f"Reading CSV from {self.config.INPUT_PATH}")
+                df = pd.read_csv(self.config.INPUT_PATH)
+            elif source_type == 'json':
+                logger.info(f"Reading JSON from {self.config.INPUT_PATH}")
+                df = pd.read_json(self.config.INPUT_PATH)
+            elif source_type == 'api' and self.config.API_URL:
+                logger.info(f"Fetching data from API: {self.config.API_URL}")
+                response = requests.get(self.config.API_URL)
+                response.raise_for_status()
+                df = pd.DataFrame(response.json())
+            else:
+                raise ValueError("Invalid source_type or missing API_URL")
+            
+            logger.info(f"Data loaded. Shape: {df.shape}")
+            return df
+            
+        except Exception as e:
+            logger.error(f"Error reading data: {e}")
+            raise
+    
+    def clean_data(self, df):
+        """Handle missing values, type conversions, edge cases"""
+        logger.info("Starting data cleaning")
+        
+        # 1. Drop columns with too many missing values
+        threshold = int(len(df) * self.config.DROP_MISSING_THRESHOLD)
+        df = df.dropna(axis=1, thresh=threshold)
+        logger.info(f"Dropped columns with >{self.config.DROP_MISSING_THRESHOLD*100}% missing")
+        
+        # 2. Fill remaining missing values
+        for col in df.columns:
+            if df[col].isnull().any():
+                if pd.api.types.is_numeric_dtype(df[col]):
+                    df[col].fillna(df[col].mean(), inplace=True)
+                else:
+                    df[col].fillna('Unknown', inplace=True)
+        logger.info("Filled missing values")
+        
+        # 3. Type conversions - example: date columns
+        for col in df.columns:
+            if 'date' in col.lower():
+                try:
+                    df[col] = pd.to_datetime(df[col], errors='coerce')
+                    logger.info(f"Converted {col} to datetime")
+                except:
+                    pass
+        
+        # 4. Edge case: remove duplicates
+        initial_len = len(df)
+        df.drop_duplicates(inplace=True)
+        logger.info(f"Removed {initial_len - len(df)} duplicate rows")
+        
+        return df
+    
+    def transform_data(self, df):
+        """Apply transformations"""
+        logger.info("Starting data transformation")
+        
+        # Example transforms - customize based on your data
+        if 'price' in df.columns and 'quantity' in df.columns:
+            df['total'] = df['price'] * df['quantity']
+            logger.info("Created 'total' column")
+        
+        # Add any custom business logic here
+        
+        return df
+    
+    def save_data(self, df):
+        """Output structured results to JSON"""
+        os.makedirs(os.path.dirname(self.config.OUTPUT_PATH), exist_ok=True)
+        df.to_json(self.config.OUTPUT_PATH, orient='records', indent=2)
+        logger.info(f"Data saved to {self.config.OUTPUT_PATH}")
+        logger.info(f"Final shape: {df.shape}")
