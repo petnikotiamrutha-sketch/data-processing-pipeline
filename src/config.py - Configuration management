@@ -1,0 +1,13 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Config:
+    INPUT_PATH = os.getenv('INPUT_PATH', 'data/input/sample.csv')
+    OUTPUT_PATH = os.getenv('OUTPUT_PATH', 'data/output/processed_data.json')
+    API_URL = os.getenv('API_URL', None)
+    
+    # Data cleaning configs
+    DROP_MISSING_THRESHOLD = 0.5  # Drop columns with >50% missing
+    FILL_MISSING_STRATEGY = 'mean'  # mean, median, mode, or constant
