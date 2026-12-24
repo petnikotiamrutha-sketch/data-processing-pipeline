@@ -1,0 +1,5 @@
+id,name,price,quantity,purchase_date
+1,Product A,100.5,2,2026-12-01
+2,Product B,,5,2026-12-02
+3,Product C,50.0,,2026-12-03
+4,Product A,100.5,2,2026-12-01
