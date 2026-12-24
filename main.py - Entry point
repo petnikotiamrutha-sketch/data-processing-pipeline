@@ -1,0 +1,30 @@
+import argparse
+from src.logger import setup_logger
+from src.pipeline import DataPipeline
+
+def main():
+    parser = argparse.ArgumentParser(description='Data Processing Pipeline')
+    parser.add_argument('--source', choices=['csv', 'json', 'api'], default='csv',
+                        help='Data source type')
+    args = parser.parse_args()
+    
+    logger = setup_logger()
+    logger.info("Pipeline started")
+    
+    try:
+        pipeline = DataPipeline()
+        
+        # Run pipeline
+        df = pipeline.read_data(source_type=args.source)
+        df_clean = pipeline.clean_data(df)
+        df_final = pipeline.transform_data(df_clean)
+        pipeline.save_data(df_final)
+        
+        logger.info("Pipeline completed successfully")
+        
+    except Exception as e:
+        logger.error(f"Pipeline failed: {e}", exc_info=True)
+        raise
+
+if __name__ == "__main__":
+    main()
